@@ -32,7 +32,7 @@ Traditional CLIs are built for humans: they use color, ask `[y/N]`, and expect y
 - **P0 hard requirements** — non-interactive mode, a `{ok, data, error, meta}` JSON envelope (failures included), layered exit codes, dry-run, verification commands (`status`/`verify`/`doctor`), input validation, and self-serve installation with a trusted download source.
 - **P1/P2 upgrades** — self-describing `describe`, structured errors with `hint`/`next_commands` and machine-readable `context`, output-size control, write-ahead logging, composability, CLI/MCP parity.
 - **Read-before-write guard** — `--version` optimistic-lock fingerprints instead of `--yes`, with create-time duplicate checks and post-write token echo.
-- **Real pitfalls** — 46 battle-tested entries, each a `problem → consequence → rule`: dry-run that secretly writes or spends money, upstream business codes that hide inside HTTP 200, pagination traps, rate limits misread as auth failures, ecosystem muscle memory that beats documentation, tests that touch real user resources, and more.
+- **Real pitfalls** — 51 battle-tested entries, each a `problem → consequence → rule`: dry-run that secretly writes or spends money, upstream business codes that hide inside HTTP 200, pagination traps, rate limits misread as auth failures, ecosystem muscle memory that beats documentation, tests that touch real user resources, and more.
 - **Distribution and lifecycle** — background self-update (forward-only version guard, throttling, kill switches), prebuilt-artifact and manifest discipline, version injection, and the post-change closure loop that syncs every local install path.
 - **Acceptance that isn't self-attested** — an evidence-per-item checklist, plus a methodology for testing the CLI with a real agent, reading the raw transcript, and auditing production session histories by recovery steps.
 
@@ -58,7 +58,7 @@ This installs to every detected agent host (Claude Code, Codex CLI, Cursor, …)
 - `references/maintaining-this-skill.md` — how to maintain the skill itself: triggers, material sources, enter/leave criteria, the landing map, the audit-backfeed loop.
 - `cli-common/`, `autoupdate/`, `cli-skeleton/`, `build.mk` + `scripts/` — a runnable **Go reference implementation** of the contracts above: the `{ok,data,error,meta}` output envelope and exit codes, read-before-write fingerprint and guard, multi-profile credential storage, background self-update with a forward-only version guard, and a compilable CLI skeleton to start from. `go get github.com/x0c/agent-friendly-cli-skill/cli-common` (modules are tagged `<dir>/vX.Y.Z`), or copy `cli-skeleton/` and go.
 
-At its core, this skill is language-agnostic: it governs CLI **contract design and acceptance**, and pairs with language-specific references (Go engineering included here) plus the bundled Go reference implementation — read the spec, then consult working code.
+At its core, this skill is language-agnostic: it governs CLI **contract design and acceptance**, and pairs with language-specific references (Go engineering included here) plus the bundled Go reference implementation — read the spec, then consult working code. The implementation directories exist in the public GitHub repository root; standalone skill installs may contain only the skill body and references.
 
 ### Related Tools in the AI Coding Suite
 
@@ -96,7 +96,7 @@ If you run multiple AI coding agents daily, check out the rest of the local-firs
 - **P0 硬性要求**——非交互模式、`{ok, data, error, meta}` JSON 信封（失败也走它）、分层退出码、dry-run、验证命令（`status`/`verify`/`doctor`）、输入校验、带可信下载源的自助安装。
 - **P1/P2 提升项**——自描述 `describe`、带 `hint`/`next_commands` 与机器可读 `context` 的结构化错误、输出体积控制、写前日志、可组合性、CLI/MCP 一致性。
 - **读后写守卫**——用 `--version` 指纹乐观锁替代 `--yes`，新建走查重，写后回显新令牌。
-- **实战踩坑**——38 条「坑 → 后果 → 规则」：dry-run 偷偷写数据或花钱、业务成败藏在 HTTP 200 里、分页陷阱、限流被误判成鉴权失败、测试碰真实用户资源等。
+- **实战踩坑**——51 条「坑 → 后果 → 规则」：dry-run 偷偷写数据或花钱、业务成败藏在 HTTP 200 里、分页陷阱、限流被误判成鉴权失败、测试碰真实用户资源等。
 - **分发与生命周期**——后台自更新（只进不退版本守卫、节流、禁用开关）、预编译产物与清单纪律、版本注入、改动后同步所有本机安装路径，形成收尾闭环。
 - **基于实证的验收机制**——逐项附证据的清单、真实 Agent 多步实测与 transcript 分析、上线后按恢复步数做会话审计。
 
@@ -122,7 +122,7 @@ npx skills add x0c/agent-friendly-cli-skill -g
 - `references/maintaining-this-skill.md`——技能自身的维护方法论：触发时机、素材源五清单、进出判据与落点映射、审计回灌闭环。
 - `cli-common/`、`autoupdate/`、`cli-skeleton/`、`build.mk` + `scripts/`——上述契约的可运行 **Go 参考实现**：`{ok,data,error,meta}` 输出信封与退出码、读后写指纹与守卫、多 Profile 凭证存储、带只进不退版本守卫的后台自更新，以及可直接起步的 CLI 骨架。`go get github.com/x0c/agent-friendly-cli-skill/cli-common`（模块按 `<目录>/vX.Y.Z` 打 tag），或直接拷贝 `cli-skeleton/` 开干。
 
-这个 skill 本身是语言无关的：只管 CLI 的**契约设计与验收**，与语言级参考（此处含 Go 工程落地）及附带的 Go 参考实现组合使用——先读规范，再看可运行代码。
+这个 skill 本身是语言无关的：只管 CLI 的**契约设计与验收**，与语言级参考（此处含 Go 工程落地）及附带的 Go 参考实现组合使用——先读规范，再看可运行代码。实现目录位于公开 GitHub 仓库根目录；单独安装的 skill 可能只含技能正文与 references。
 
 ### AI 编程工具链里的相关工具
 

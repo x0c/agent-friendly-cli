@@ -35,3 +35,10 @@
 - Cross-run determinism: contract layers (envelope, exit codes, write guard, credentials, self-update, closure) near-identical across all three; divergence only in domain-adaptive choices (ecosystem anchor, negative scope decisions) — the healthy kind.
 - Reference-CLI comparison: the pub blind design reproduced, from the skill alone, every friction-driven design the real CLI for that platform had to learn over months (multi-target wait primitive, root-cause extraction view, single business-code judgment layer, window/queue preflight). The one real-CLI capability no blind design produced is search-input separator normalization with auto-retry — matching the already-planned batch-2 backlog item.
 - G5 concern from run 3 resolved: picked up by 2 of 3 blind agents where the platform surface allowed it; no backfill.
+
+## 2026-12-02 — run 6 (cookie-session pitfall, routing and standalone-install references)
+
+- Fixtures: mcfoo-brief.md + maintenance-brief.md; executor: independent-context agent restricted to the skill directory, no internal repos and no edits.
+- Initial result: A–E, G, H pass; **F1 failed** because the Go reference implementation was described as a local bundled directory although standalone skill installs contain only the skill body. F2/F3 passed with notes: the new cookie-jar `Path=/` entry was reachable only by reading all pitfalls, and entry counts were stale (50/46/38 vs 51).
+- Backfill: added the cookie-jar pitfall (jar lookup at origin path `/`, mocks emit `Path=/`, three session test cases); linked it from implementation-workflow's cookie-session section; clarified in SKILL.md/go-engineering.md/README that implementation directories live in the public GitHub repository and are optional locally; unified all counts at 51.
+- Focused re-run: **F1/F2/F3 all pass**, zero broken relative links; overall matrix has no failures or warnings. Optional polish only (anchor-level link, storefront wording), no new required action.

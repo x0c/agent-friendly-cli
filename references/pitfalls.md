@@ -290,3 +290,38 @@ A deployment CLI's `batch deploy` lesson: failed targets exited 0 while the body
 **Pitfall**: one generic error path funnels login expiry, timeouts, and connection refusals into the same "resource not found" wording used for clean business misses ("no such project under this system"); permission-class failures reuse an unrelated hint template (e.g. an optimistic-lock hint on a 403).
 **Consequence**: the agent trusts the business verdict and investigates the wrong direction — re-querying the "missing" object repeatedly (2026-11 real shape: three consecutive re-queries of a project that existed, actual cause was login expiry) instead of checking connectivity or credentials. A misclassified hint misleads exactly like a misdirected `next_commands`.
 **Rule**: classify errors by **cause, not by convenience**: transport (timeout / refused / DNS / login) gets its own error code and exit code with a connectivity/credential hint; business not-found stays not-found; permission stays permission. Shared error templates are parameterized by failure class the same way shared target-selection helpers are parameterized by command context.
+
+## A passthrough cursor that is only an echo makes agents loop on the same page
+
+**Pitfall**: the CLI exposes the upstream paging cursor verbatim and tells the agent to "pass it back for the next page", while the page index — not the cursor — is what actually drives paging upstream (the cursor is an echo, or only stabilises ordering under live traffic). Separately, `has_more` is derived as "page came back full", but upstream routinely returns fewer rows than requested (5 requested, 4 or even 1 returned) even though more data exists.
+**Consequence**: a fresh agent following the skill verbatim re-sends the cursor with an unchanged page index and receives the identical page — twice in one blind run, concluding "the platform has one record" or looping until stopped. In the other direction, a short page reads as end-of-data and the agent under-collects silently.
+**Rule**: make the cursor **self-describing** (`v1:<next page>:<upstream cursor>`) so that passing it back advances the page with no other flag, with an explicit `--page` still winning; never ship a bare upstream echo as the client cursor. Define `has_more` as "this page returned data", document "stop at an empty page", and state plainly that per-page counts are an upper bound — advise a larger page size when N rows are required. Verify by having a fresh agent page three times with only the skill text.
+*(Field-tested 2026-12: tracing-query CLI; two of three blind rounds looped or under-collected before the cursor became self-describing.)*
+
+## Upstream fields that mix numbers, numeric strings and null break strict decoding
+
+**Pitfall**: a third-party JSON API serialises the same field as a number in some records, a quoted string in others, and `null` or `""` elsewhere; a typed struct with `*int` / `*string` decodes the synthetic fixtures fine and then fails on real data (`cannot unmarshal string into Go struct field ... of type int`), taking down every query.
+**Consequence**: the whole command returns a transport-flavoured error although the platform answered correctly; offline tests were green, so the failure only shows up against production data and looks like a platform outage.
+**Rule**: decode loosely typed upstream fields through tolerant types (number | numeric string | null | empty string), keep them optional in the output, and build fixtures from **real captured payloads** across at least the observed shapes. Treat "offline green, live red on parsing" as a missing-fixture signal, not a platform fault.
+*(Field-tested 2026-12: tracing platform's code/system-code/environment fields.)*
+
+## When wrapping a web page, parameter names come from the page's own submit script and semantics from single-variable experiments
+
+**Pitfall**: a CLI is built from a platform's search page by reading its visible labels; but the parameter names live in the page's own request-building script, and labels mislead — the field labelled "response time" actually matched **any single span's** truncated integer duration rather than the whole trace's total, "response size" was in KB while the stored field was bytes, a multi-value field accepted spaces but not commas, and an exact-match field required the full `ip:port`.
+**Consequence**: filters are wired with plausible but wrong units, scopes, or separators; results look sane on the happy path and silently exclude or include the wrong records elsewhere.
+**Rule**: read the page's submit function to get the exact parameter names and defaults, then probe **one parameter at a time** against real data with a known window, printing raw records to establish unit, scope (root vs any item), rounding, and separator rules before writing a single flag. Record the verified semantics in the project's API guide and never infer them from the UI label.
+*(Field-tested 2026-12: tracing query page — five label-vs-semantics mismatches found in one afternoon of probing.)*
+
+## Suggested commands must carry the environment identity when the default environment may differ
+
+**Pitfall**: a helper that turns a pasted URL into a ready-to-run command emits it without the environment/profile selector, assuming the user's current default is the right one.
+**Consequence**: the agent copies the command verbatim, it runs against whatever environment happens to be selected locally (a baseline or staging profile), returns `not_found`, and the user is told "no such trace" for data that exists — observed in a blind round where the local default was a different environment from the URL's.
+**Rule**: when the source (URL host, config, ticket) identifies an environment, resolve it to the local profile name and bake `--profile`/`--env` into every suggested command; make the skill state explicitly that the default profile may not be the target and that copied commands are meant to run as-is.
+*(Field-tested 2026-12: tracing URL-to-command helper; blind agent hit the cross-environment miss before the selector was added.)*
+
+## Cookie-jar session checks must query the cookie's actual path — and mocks must emit Path=/
+
+**Pitfall**: a cookie-session login endpoint returns success and `Set-Cookie`, yet the client immediately reports "no session cookie". The mock omitted `Path=/`, so the runtime scoped the cookie to the login request's directory; the client also queried the jar with a bare origin whose path was empty, so even a site-wide `Path=/` cookie was invisible to its session check.
+**Consequence**: eager login succeeds and is then treated as failed; business requests either never run or trigger repeated logins. Offline tests can hide both sides of the bug when the mock and the client make the same wrong assumption.
+**Rule**: query the jar with the origin URL whose path is `/` (jar lookup is request-path aware), persist the returned cookies with their path, and make login mocks emit the same `Path=/` as the real platform. Cover three cases in tests: login sets a site-wide cookie, a restored cookie is found, and an expired cookie causes one re-login and one replay. Do not "fix" this by accepting any cookie name regardless of path — that weakens cross-origin session isolation.
+*(Field-tested 2026-12: a portal-backed CLI migrated from no-auth direct HTTP to cookie sessions.)*
