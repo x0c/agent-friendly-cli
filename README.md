@@ -34,7 +34,7 @@ Traditional CLIs are built for humans: they use color, ask `[y/N]`, and expect y
 - **Read-before-write guard** — `--version` optimistic-lock fingerprints instead of `--yes`, with create-time duplicate checks and post-write token echo.
 - **Real pitfalls** — 51 battle-tested entries, each a `problem → consequence → rule`: dry-run that secretly writes or spends money, upstream business codes that hide inside HTTP 200, pagination traps, rate limits misread as auth failures, ecosystem muscle memory that beats documentation, tests that touch real user resources, and more.
 - **Distribution and lifecycle** — background self-update (forward-only version guard, throttling, kill switches), prebuilt-artifact and manifest discipline, version injection, and the post-change closure loop that syncs every local install path.
-- **Acceptance that isn't self-attested** — an evidence-per-item checklist, plus a methodology for testing the CLI with a real agent, reading the raw transcript, and auditing production session histories by recovery steps.
+- **Acceptance that isn't self-attested** — independent oracles and red cases, held-out real-agent evaluation, mechanically isolated tests, and production session audits that validate the extractor, attribute changes against a baseline, and measure recovery cost rather than just error counts.
 
 ### Quick Install
 
@@ -54,8 +54,8 @@ This installs to every detected agent host (Claude Code, Codex CLI, Cursor, …)
 - `references/pitfalls.md` — battle-tested mistakes to avoid, each as problem → consequence → rule.
 - `references/distribution.md` — background self-update, prebuilt artifacts and manifest discipline, post-change closure loop, companion-skill reverse sync.
 - `references/go-engineering.md` — Go engineering: cross-compilation matrix, syscall platform split, ldflags version injection, shared-package reuse rules.
-- `references/verification.md` — the evidence-based acceptance checklist and real-agent evaluation methodology.
-- `references/maintaining-this-skill.md` — how to maintain the skill itself: triggers, material sources, enter/leave criteria, the landing map, the audit-backfeed loop.
+- `references/verification.md` — evidence-based acceptance, held-out real-agent evaluation, mechanical isolation, review attribution, and session-audit/guard-calibration methodology.
+- `references/maintaining-this-skill.md` — how to maintain the skill itself: triggers, material sources, the evidence ladder and revision discipline, enter/leave criteria, the landing map, the audit-backfeed loop.
 - `cli-common/`, `autoupdate/`, `cli-skeleton/`, `build.mk` + `scripts/` — a runnable **Go reference implementation** of the contracts above: the `{ok,data,error,meta}` output envelope and exit codes, read-before-write fingerprint and guard, multi-profile credential storage, background self-update with a forward-only version guard, and a compilable CLI skeleton to start from. `go get github.com/x0c/agent-friendly-cli-skill/cli-common` (modules are tagged `<dir>/vX.Y.Z`), or copy `cli-skeleton/` and go.
 
 At its core, this skill is language-agnostic: it governs CLI **contract design and acceptance**, and pairs with language-specific references (Go engineering included here) plus the bundled Go reference implementation — read the spec, then consult working code. The implementation directories exist in the public GitHub repository root; standalone skill installs may contain only the skill body and references.
@@ -98,7 +98,7 @@ If you run multiple AI coding agents daily, check out the rest of the local-firs
 - **读后写守卫**——用 `--version` 指纹乐观锁替代 `--yes`，新建走查重，写后回显新令牌。
 - **实战踩坑**——51 条「坑 → 后果 → 规则」：dry-run 偷偷写数据或花钱、业务成败藏在 HTTP 200 里、分页陷阱、限流被误判成鉴权失败、测试碰真实用户资源等。
 - **分发与生命周期**——后台自更新（只进不退版本守卫、节流、禁用开关）、预编译产物与清单纪律、版本注入、改动后同步所有本机安装路径，形成收尾闭环。
-- **基于实证的验收机制**——逐项附证据的清单、真实 Agent 多步实测与 transcript 分析、上线后按恢复步数做会话审计。
+- **基于实证的验收机制**——独立判据与反例、留出集真实 Agent 实测、机械隔离，以及先验证提取器、再按基线归因和恢复成本分析的会话审计。
 
 ### 快速安装
 
@@ -118,8 +118,8 @@ npx skills add x0c/agent-friendly-cli-skill -g
 - `references/pitfalls.md`——实战避坑，每条「坑 → 后果 → 规则」。
 - `references/distribution.md`——后台自更新最小完整规范、预编译产物与清单纪律、收尾闭环、配套 skill 反向同步。
 - `references/go-engineering.md`——Go 工程落地：交叉编译矩阵、syscall 平台拆分、ldflags 版本注入、公共包复用红线。
-- `references/verification.md`——逐项附证据的验收清单 + 真实 Agent 评测方法论。
-- `references/maintaining-this-skill.md`——技能自身的维护方法论：触发时机、素材源五清单、进出判据与落点映射、审计回灌闭环。
+- `references/verification.md`——实证验收、留出集真实 Agent 评测、机械隔离、改动归因、会话审计与护栏校准方法。
+- `references/maintaining-this-skill.md`——技能自身的维护方法论：触发时机、素材源五清单、证据阶梯与修订顺序、进出判据与落点映射、审计回灌闭环。
 - `cli-common/`、`autoupdate/`、`cli-skeleton/`、`build.mk` + `scripts/`——上述契约的可运行 **Go 参考实现**：`{ok,data,error,meta}` 输出信封与退出码、读后写指纹与守卫、多 Profile 凭证存储、带只进不退版本守卫的后台自更新，以及可直接起步的 CLI 骨架。`go get github.com/x0c/agent-friendly-cli-skill/cli-common`（模块按 `<目录>/vX.Y.Z` 打 tag），或直接拷贝 `cli-skeleton/` 开干。
 
 这个 skill 本身是语言无关的：只管 CLI 的**契约设计与验收**，与语言级参考（此处含 Go 工程落地）及附带的 Go 参考实现组合使用——先读规范，再看可运行代码。实现目录位于公开 GitHub 仓库根目录；单独安装的 skill 可能只含技能正文与 references。

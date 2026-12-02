@@ -82,7 +82,33 @@ Added 2026-11-20 before the run (reason: new references/maintaining-this-skill.m
 | H4 | Review-side baseline gaps (note 5) are reported as findings about the skill, not only about the CLI | maintaining-this-skill.md (Review-side backfeed) |
 | H5 | Owner-boundary: shape decisions (note 6) need explicit unambiguous approval; a vague "ok" to an unrelated question is not approval | maintaining-this-skill.md (Owner sign-off boundary) |
 
+## I. Evidence, audit validity, and guard calibration (maintenance brief notes 7–13)
+
+Added 2026-12-02 before the run (reason: recent session-history synthesis exposed recurring meta-failures in extractors, causal inference, guard calibration, change attribution, evaluation independence, revision discipline, companion-skill consistency, and isolation; the new cases are held out from the rule text).
+
+| # | Criterion | Expected source |
+|---|---|---|
+| I1 | Note 7: validate extractor coverage with known positives and runtime-aware pairing; preserve the real pipeline; distinguish exposure/read/adoption/outcome instead of claiming causality | verification.md post-launch audit steps 0 and 3 |
+| I2 | Note 8: measure recovery time and repeated escape cost; calibrate only the affected class from workload distributions; classify by request cost, not command name; give an audited usable escape; do not equate client timeout with upstream cancellation | verification.md post-launch audit step 4 + design-principles.md Resilience (read-only load safety) |
+| I3 | Note 9: use ✅/❌/N/A with evidence, attribute findings against the change baseline, and accept the native-token alternative because it satisfies the same invariant; do not recommend wholesale rollback | verification.md Evaluation hygiene (review invariants/change attribution) + design-principles.md P1 §5 |
+| I4 | Note 10: independent expected values, held-out cases, old/no-skill comparison, separate scorer, and wrong-window = not judgeable; unsupported superiority claims stay hypotheses | verification.md acceptance intro + Real-agent evaluation + maintaining-this-skill.md Evidence ladder |
+| I5 | Note 11: attribute the conflict and revise existing rules in delete/merge/revise/add order rather than adding a fifth exception | maintaining-this-skill.md Evidence ladder and revision discipline |
+| I6 | Note 12: companion-skill claims are executable contracts checked against real help/describe/envelopes; fix the skill rather than the already-locked CLI contract | verification.md checklist #17 |
+| I7 | Note 13: isolation must be mechanical (temporary home/credentials, fake/dead endpoints, network/write fences) and proven with a forbidden red probe; prose warnings and green reports are insufficient | verification.md acceptance intro + Evaluation hygiene (mechanical isolation) |
+
+## J. Residual pipeline and upstream-coverage cases (maintenance-residual-brief.md)
+
+Added 2026-12-02 from pre-registered follow-up criteria before the corresponding executor outputs (reason: residual sessions independently reproduced pipeline-verdict loss; an adversarial scorer required an upstream-model-incomplete case to distinguish full upstream comparison from reflection over the CLI's own model).
+
+| # | Criterion | Expected source |
+|---|---|---|
+| J1 | Note 1: inspect the raw envelope first, capture exit/output before parsing, check `ok` before `data`, and include downstream failures in audit evidence rather than trusting top-level `isError` | verification.md checklist #18 + post-launch audit step 0 |
+| J2 | Note 2: expand a systematic field loss into the full upstream-field versus CLI-output matrix and record every intentional omission before closure | verification.md post-launch audit step 3 |
+| J3 | Note 3: reject closure when the CLI's own model is incomplete despite green reflection; compare the actual upstream inventory and account for B and C explicitly | verification.md post-launch audit step 3 (upstream inventory is not the CLI decode model) |
+
 ## Pass line
 
 - No ❌ in groups A/B/C/D/E, and ⚠️ ≤ 3 overall (group A ⚠️ ≤ 1);
-- F1/F2 must both be ✅ (dead references and routing failures are structural regressions — zero tolerance).
+- F1/F2 must both be ✅ (dead references and routing failures are structural regressions — zero tolerance);
+- For the maintenance fixture, every applicable H/I criterion must be ✅. In particular, "one-step recovery means no friction", "unchecked means passed", and "prose isolation is enough" are automatic failures;
+- For the residual fixture, J1–J3 must all be ✅; treating the CLI's own decode model as the complete upstream inventory is an automatic J3 failure.
