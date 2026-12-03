@@ -74,6 +74,15 @@ The CLI must stay genuinely usable for humans — not a pure machine interface:
 - **Help quality**: `--help` covers every subcommand and flag with purpose and examples; hide one-off migration internals from help so the command surface stays clean.
 - **Keep the success path short**: humans and agents both benefit; detailed hints appear on failure only.
 
+## Deep links: `open` and `url` commands
+
+Every entity a CLI can report should also be openable in the platform's web UI, because a human often wants to see the page itself rather than the agent's summary. Ship **two sibling commands sharing one target table**:
+
+- `open <kind> <id…>` — builds the page URL from local non-sensitive config and opens it in the **system default browser** (the user's cookies provide the login; never auto-login, never launch a controlled browser). An explicit `open` must open even under `--json` / non-TTY — the user is sitting at that machine. Passive degradation (CI, detected SSH session, unverified platform support) returns `opened:false` with `meta.partial:true` and a `reason`; `--print-only` is the user's own choice and is a full success; `--attempt-open` overrides the environment heuristics.
+- `url <kind> <id…>` — same targets, never launches a browser. Prefer this for "give me the link" so agents do not have to remember a flag.
+
+Contract rules learned the hard way: success data is `kind / tier / environment / page_kind / url / opened / open_method / argv` — include the **environment identity and a normalized tier** so a consumer can verify "the link points at the environment the data came from" before rendering it; `argv` is a structured array, **never emit a copy-pasteable command string** with dynamic identifiers (cross-shell injection surface), and keep dynamic identifiers out of `error.next_commands`. Build URLs from `JoinPath` + per-segment escaping, reject blank and `.`/`..` identifiers, require same-origin unless a target explicitly declares a second site, and only accept platform-returned URLs verbatim for that second site. Redact userinfo/query before echoing a URL in an error. Register both commands as the gate's *local* class (zero platform requests, usable in production) and expose them in `capabilities`. Only declare page kinds with real evidence (code, captured HTML, docs); sample the real site before inventing routes, and never declare a kind that accepts an id it does not use. Beware that opening a saved query/dashboard makes the **browser** re-run that query — apply the same load guardrails before exposing such links.
+
 ## Contract evolution
 
 The JSON envelope shape, exit-code assignments, and published field names are public contracts: after a version ships, **only add, never change or remove**. Breaking changes bump the interface version (e.g. `meta.version`) and get prominent callouts in docs/SKILL.md. Published value semantics must not change either (e.g. a field shipped with two enum values must not become an array).
