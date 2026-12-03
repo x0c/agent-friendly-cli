@@ -4,13 +4,22 @@ The main-line specs (output contracts, self-update, closure) are language-agnost
 
 ## Cross-compilation platform matrix
 
-- **Six platforms by default**: `darwin/amd64`, `darwin/arm64`, `linux/amd64`, `linux/arm64`, `windows/amd64`, `windows/arm64`; name artifacts `<cmd>-<os>-<arch>[.exe]` and output them all under `dist/`. Cross-compile with `GOOS`/`GOARCH`, adding `-trimpath` and `-ldflags "-s -w"`.
+- **Build only the platforms your users actually run**: six is the ceiling (`darwin/amd64`, `darwin/arm64`, `linux/amd64`, `linux/arm64`, `windows/amd64`, `windows/arm64`), not the default — every extra platform multiplies artifact volume, push time and repository growth. A company whose staff machines are Apple Silicon Macs and x64 Windows ships `darwin/arm64` and `windows/amd64` only (real case: cutting six to two removed two thirds of every artifact push); keep a per-project override for server components deployed elsewhere. Name artifacts `<cmd>-<os>-<arch>[.exe]` under `dist/`. Cross-compile with `GOOS`/`GOARCH`, adding `-trimpath` and `-ldflags "-s -w"`.
 - **Collapse build commands into the Makefile**: one `make build-all` target produces every platform's artifacts and generates `dist/manifest.json` at the end (per-artifact sha256 + version + build commit); multiple CLIs share one includable build fragment instead of hand-copying a drifting copy per project.
 - **Manifest and push gate**: see distribution.md section 1; manifest generation and the check script share one source, and the pre-push hook runs the same script as the manual command.
 
 ## Unix-only syscalls must split per platform
 
-Unix-only calls (`syscall.Setpgid`, `syscall.Kill`, …) must be split into `_unix.go` / `_windows.go` files carrying `//go:build` tags (e.g. `//go:build !windows` vs `//go:build windows`); process-detach/signal-control code — exactly the hot zone for self-update child spawning — deserves extra care. Developing and testing on macOS/Linux **never exercises this failure**; only the Windows cross-compilation after push fails and breaks the whole artifact build. Split pattern: each platform file provides the same function name, and the main logic calls the abstraction only.
+Unix-only calls (`syscall.Setpgid`, `syscall.Kill`, …) must be split into `_unix.go` / `_windows.go` files carrying `//go:build` tags (e.g. `//go:build !windows` vs `//go:build windows`); process-detach/signal-control code — exactly the hot zone for self-update child spawning — deserves extra care. Developing and testing on macOS/Linux **never exercises this failure**; only the Windows cross-compilation after push fails and breaks the whole artifact build.
+
+Compiling for Windows is not running on Windows — it never exercises the runtime differences below (none of them surfaced in a full static audit until a real Windows run was planned; none had been run at all). Ship them as a checklist next to the platform split, and get a real Windows machine or VM before claiming Windows support:
+
+- **A worker started with `DETACHED_PROCESS` has no console; every console program it spawns (git, npx, ffmpeg) gets a new *visible* window.** Use `CREATE_NO_WINDOW` (a hidden console that grandchildren inherit) instead.
+- **Renaming over a file that another handle has open fails** (Go opens files without `FILE_SHARE_DELETE`): the "write temp + rename" atomic-write pattern needs a short retry on sharing violations when several processes read and write the same file.
+- **POSIX permission bits do not exist**: `Chmod` only toggles the read-only attribute, `Stat` reports `0666`/`0777`. Every "must be 0600/0700" check needs a platform guard, or profile deletion, diagnostics and tests all break.
+- **Console output is fine**: Go writes to console handles as UTF-16 via `WriteConsoleW`, so non-ASCII text does not depend on the code page (piped output is raw UTF-8).
+- **Signals are mostly unavailable**: `Process.Signal` cannot probe or terminate; `NotifyContext(SIGTERM)` is inert; use `taskkill /T` for process trees.
+- **Guidance commands must be shell-portable**: an inline `VAR=value cmd` prefix, `export`, `rm`, `ps`, single-quoted arguments and `curl … && …` do not paste into cmd.exe or PowerShell; emit per-shell forms or avoid shell syntax in `next_commands`. Split pattern: each platform file provides the same function name, and the main logic calls the abstraction only.
 
 ## Version injection (ldflags)
 
